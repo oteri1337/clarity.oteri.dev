@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika+Negative:wght@300..700&display=swap" />
     <style>
-/* Layout: how much of next month's money is left up top, Subscriptions and Transfers side by side, then the add form and sort. Columns stack on phones. */
+/* Layout: how much of next month's money is left up top, Subscriptions and Transfers side by side, the total centered below them, then the add form and sort. Columns stack on phones. */
 :root {
   --bg: #f7f7f8;
   --surface: #ffffff;
@@ -243,18 +243,24 @@ h1 {
   background: var(--done);
   transition: width 0.4s ease;
 }
-.left {
+.left,
+.total {
   margin: 9px 0 0;
+  text-align: right;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.total {
+  margin-top: 32px;
+  text-align: center;
+}
 
 /* ---- add + sort ---- */
 .controls {
-  margin-top: 36px;
+  margin-top: 28px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 14px 28px;
@@ -542,6 +548,8 @@ ul.list {
         </div>
       </section>
 
+      <p class="total"><span id="total-all"></span> total</p>
+
       <div class="controls">
         <form class="add" id="add-form" autocomplete="off">
           <input type="text" id="bill-name" placeholder="Add a bill" aria-label="Bill name" />
@@ -657,6 +665,7 @@ function render() {
   const left = sum(bills.filter((b) => !b.paid));
   const paidPercent = total ? ((total - left) / total) * 100 : 0;
 
+  $('total-all').textContent = formatCurrency(total);
   $('total-unpaid').textContent = formatCurrency(left);
   $('paid-bar').style.width = `${paidPercent}%`;
   $('paid-progress').setAttribute('aria-valuenow', Math.round(paidPercent));
