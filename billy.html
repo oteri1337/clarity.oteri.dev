@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika+Negative:wght@300..700&display=swap" />
     <style>
-/* Layout: the day and year progress up top, this month's totals, one bar with the add form and sort, then Transfers and Subscriptions side by side. Columns stack on phones. */
+/* Layout: how much of next month's money is left up top, Subscriptions and Transfers side by side, then the add form and sort, with the day and year progress last. Columns stack on phones. */
 :root {
   --bg: #f7f7f8;
   --surface: #ffffff;
@@ -164,7 +164,7 @@ h1 {
 
 /* ---- year progress ---- */
 .year {
-  margin-top: 14px;
+  margin-top: 40px;
 }
 .year-meta {
   display: flex;
@@ -172,11 +172,8 @@ h1 {
   flex-wrap: wrap;
   gap: 2px 14px;
   font-size: 14px;
-  color: var(--muted);
-}
-.num {
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 .progress {
   margin-top: 10px;
@@ -251,36 +248,44 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- totals ---- */
-.summary {
-  margin-top: 30px;
+/* ---- money left ---- */
+.saved {
+  margin-top: 22px;
 }
-.summary .sect {
+.saved .sect {
   border-bottom: 0;
-  padding-bottom: 0;
+  padding-block: 0;
 }
-.nums {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 44px;
-  margin: 14px 0 0;
+.saved .progress {
+  height: 8px;
+  border-radius: 8px;
 }
-.nums dt {
-  font-size: 12px;
+.saved .progress-bar {
+  border-radius: 8px;
+  background: var(--done);
+  transition-duration: 0.4s;
+}
+.saved-meta {
+  margin-top: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-.nums dd {
-  margin: 2px 0 0;
-  font-size: 22px;
+.saved-meta strong {
+  font-size: 17px;
   font-weight: 500;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.01em;
+  color: var(--fg);
 }
 
 /* ---- add + sort ---- */
 .controls {
-  margin-top: 30px;
+  margin-top: 36px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 14px 28px;
@@ -512,23 +517,6 @@ ul.list {
   .app {
     padding-block: 28px 64px;
   }
-  .nums {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .nums div {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    padding-block: 7px;
-  }
-  .nums div + div {
-    border-top: 1px solid var(--line);
-  }
-  .nums dd {
-    font-size: 17px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -561,27 +549,31 @@ ul.list {
         </div>
       </header>
 
-      <div class="year">
-        <div class="year-meta">
-          <span id="day-of-year"></span>
-          <span><span id="progress-percent" class="num"></span> · <span id="days-remaining"></span></span>
+      <section class="saved">
+        <h2 class="sect" id="budget-title"></h2>
+        <div class="progress" id="paid-progress" role="progressbar" aria-label="Bills paid" aria-valuemin="0" aria-valuemax="100">
+          <div id="paid-bar" class="progress-bar"></div>
         </div>
-        <div class="progress" id="progress" role="progressbar" aria-label="Year progress" aria-valuemin="0" aria-valuemax="100">
-          <div id="progress-bar" class="progress-bar"></div>
+        <div class="saved-meta">
+          <span><strong id="total-unpaid"></strong> left</span>
+          <span>of <span id="total-all"></span></span>
         </div>
-      </div>
+      </section>
 
       <div class="panel" id="panel" role="status" aria-live="polite" hidden>
         <span id="panel-text"></span>
         <div class="pbtns" id="panel-btns"></div>
       </div>
 
-      <section class="summary">
-        <h2 class="sect" id="budget-title"></h2>
-        <dl class="nums">
-          <div><dt>Total</dt><dd id="total-all"></dd></div>
-          <div><dt>Left</dt><dd id="total-unpaid"></dd></div>
-        </dl>
+      <section class="board">
+        <div class="col" data-type="subscription" data-empty="No subscriptions yet.">
+          <h2 class="sect"><span>Subscriptions</span><span class="n" hidden></span></h2>
+          <ul class="list"></ul>
+        </div>
+        <div class="col" data-type="transfer" data-empty="No transfers yet.">
+          <h2 class="sect"><span>Transfers</span><span class="n" hidden></span></h2>
+          <ul class="list"></ul>
+        </div>
       </section>
 
       <div class="controls">
@@ -609,16 +601,15 @@ ul.list {
         </div>
       </div>
 
-      <section class="board">
-        <div class="col" data-type="subscription" data-empty="No subscriptions yet.">
-          <h2 class="sect"><span>Subscriptions</span><span class="n" hidden></span></h2>
-          <ul class="list"></ul>
+      <div class="year">
+        <div class="year-meta">
+          <span id="day-of-year"></span>
+          <span id="progress-percent"></span>
         </div>
-        <div class="col" data-type="transfer" data-empty="No transfers yet.">
-          <h2 class="sect"><span>Transfers</span><span class="n" hidden></span></h2>
-          <ul class="list"></ul>
+        <div class="progress" id="progress" role="progressbar" aria-label="Year progress" aria-valuemin="0" aria-valuemax="100">
+          <div id="progress-bar" class="progress-bar"></div>
         </div>
-      </section>
+      </div>
     </main>
 
     <script>
@@ -663,12 +654,10 @@ function renderToday() {
   const day = Math.round((Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 0)) / 86400000);
   const isLeap = new Date(year, 1, 29).getMonth() === 1;
   const total = isLeap ? 366 : 365;
-  const remaining = total - day;
   const percent = Math.round((day / total) * 100);
 
   $('day-of-year').textContent = `Day ${day} of ${year}`;
   $('progress-percent').textContent = `${percent}% of ${year}`;
-  $('days-remaining').textContent = `${plural(remaining, 'day')} left`;
   $('progress').setAttribute('aria-valuenow', percent);
   requestAnimationFrame(() => ($('progress-bar').style.width = `${percent}%`));
 
@@ -719,11 +708,15 @@ function sortBills(list) {
 // ---------- Rendering ----------
 
 function render() {
-  const paidTotal = sum(bills.filter((b) => b.paid));
   const total = sum(bills);
+  const left = sum(bills.filter((b) => !b.paid));
+  const paidPercent = total ? ((total - left) / total) * 100 : 0;
 
   $('total-all').textContent = formatCurrency(total);
-  $('total-unpaid').textContent = formatCurrency(total - paidTotal);
+  $('total-unpaid').textContent = formatCurrency(left);
+  $('paid-bar').style.width = `${paidPercent}%`;
+  $('paid-progress').setAttribute('aria-valuenow', Math.round(paidPercent));
+  $('paid-progress').setAttribute('aria-valuetext', `${formatCurrency(left)} left of ${formatCurrency(total)}`);
 
   document.querySelectorAll('.col').forEach(renderColumn);
   renderSortBar();
