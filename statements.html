@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika+Negative:wght@300..700&display=swap">
 <style>
-/* Layout: header (name, tabs, hide figures, home and theme in the corners), then one view at a time.
+/* Layout: header (name, tabs, import / export / hide figures, home and theme in the corners), then one view at a time.
    Views: Overview (charts), Label (people to tag), Transfers, Tags, Banks, plus
    drill-downs for a person, tag, month, day or bank. */
 :root {
@@ -294,14 +294,15 @@ select.sel { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border
 
 .yblock { scroll-margin-top: 96px; }
 .yhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.yhead h3 { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.yhead h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .yhead h3 a { color: inherit; text-decoration: none; }
 .yhead h3 a:hover { text-decoration: underline; }
-.ystats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.ystats { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ystat { font-size: 12px; color: var(--muted); }
 .ystat strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ystat.ok { color: var(--in); }
 .ystat.bad { color: var(--danger); }
+.yavg { flex: none; padding-top: 4px; text-align: right; }
 .ydelta { margin-left: 10px; }
 .ydelta b { font-weight: 600; }
 .ychart { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 8px; }
@@ -469,9 +470,8 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
 }
 @media (max-width: 720px) {
   .shell { padding: 20px 16px 88px; }
-  .nav { flex-wrap: wrap; gap: 10px 16px; padding: 16px 62px 14px; }
-  .tools { margin-left: auto; }
-  .tabs { order: 3; width: calc(100% + 92px); margin: 0 -46px; gap: 22px; }
+  .nav { gap: 14px; }
+  .tabs { gap: 18px; }
   .seg { width: 100%; }
   .seg button { flex: 1 0 auto; padding: 0 8px; }
   .steps { grid-template-columns: minmax(0, 1fr); }
@@ -485,14 +485,20 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
   .hbars a { grid-template-columns: minmax(70px, 7rem) minmax(0, 1fr) auto; }
   .hb-pct { display: none; }
   .ychart { grid-template-columns: 40px minmax(0, 1fr); column-gap: 6px; }
-  .yhead { flex-direction: column; }
-  .ystats { align-items: flex-start; text-align: left; }
-  .ydelta { margin-left: 6px; }
+  .yavg strong, .ydelta { display: block; margin: 2px 0 0; }   /* label, amount and change on a line each */
   .pie { width: 160px; height: 160px; }
   /* Pinned to the top so the on-screen keyboard can't cover it. */
   .picker.sheet { position: fixed; left: 8px !important; right: 8px; top: 8px !important; width: auto; }
   .picker.sheet ul { max-height: 38vh; }
 }
+/* Phones: the nav stays on one row, so the name gives way, then the icon */
+@media (max-width: 540px) {
+  .nav { gap: 8px; padding-inline: 58px; }
+  .brand span { display: none; }
+  .tabs { gap: 12px; }
+  .tools .icon-btn { width: 30px; }
+}
+@media (max-width: 350px) { .brand { display: none; } }
 @media (hover: none) { .picker .foot { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -503,7 +509,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
 <header class="nav">
   <a class="corner home" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
   <button type="button" class="corner theme" id="theme-btn"></button>
-  <a class="brand" href="#/"><img src="icons/nairaflows.png" alt="" width="26" height="26">Nairaflows</a>
+  <a class="brand" href="#/" aria-label="Nairaflows"><img src="icons/nairaflows.png" alt="" width="26" height="26"><span>Nairaflows</span></a>
   <!-- the hidden views still open at their own addresses, like #/label -->
   <nav class="tabs" id="tabs" aria-label="Views">
     <a href="#/" data-view="overview">Overview</a>
@@ -513,6 +519,8 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
     <a href="#/banks" data-view="banks" hidden>Banks</a>
   </nav>
   <div class="tools">
+    <button type="button" class="icon-btn" id="import-btn" aria-label="Import statements or a backup" title="Import statements or a backup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"/><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"/></svg></button>
+    <button type="button" class="icon-btn" id="export-btn" aria-label="Export combined" title="Export combined"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2"/><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"/></svg></button>
     <button type="button" class="icon-btn" id="figures-btn"></button>
     <input type="file" id="file-input" accept=".pdf,application/pdf,.json,application/json" multiple hidden>
   </div>
@@ -2927,12 +2935,12 @@ function yearCharts(banks) {
         .join('');
       return `<section class="card yblock" id="year-${y}">
         <div class="yhead">
-          <h3><a href="#/year/${y}" title="Open ${y}">${y}</a></h3>
           <div class="ystats">
-            <span class="ystat${pct === null ? '' : pct >= 0 ? ' ok' : ' bad'}">Monthly avg: <strong>${naira(a)}</strong>${pct === null ? '' : `<span class="ydelta"><b>${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(1)}%</b> vs ${prev[0]}</span>`}</span>
+            <h3><a href="#/year/${y}" title="Open ${y}">${y}</a></h3>
             <span class="ystat">Total credits: <strong>${naira(total)}</strong></span>
             ${yr.chargeCount ? `<span class="ystat">Charges: <strong>${naira(yr.charges)}</strong> (${yr.chargeCount.toLocaleString()})</span>` : ''}
           </div>
+          <span class="ystat yavg${pct === null ? '' : pct >= 0 ? ' ok' : ' bad'}">Monthly avg: <strong>${naira(a)}</strong>${pct === null ? '' : `<span class="ydelta"><b>${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(1)}%</b> vs ${prev[0]}</span>`}</span>
         </div>
         <div class="ychart">
           <div class="yaxis" aria-hidden="true">${ticks.map((v) => `<span style="top:${pos(v)}%">${compact(v, 2)}</span>`).join('')}</div>
@@ -3652,10 +3660,7 @@ view.addEventListener('click', (e) => {
     savePrefs();
     renderTxList();
   }
-  else if (act === 'pick') {
-    loadPdfjs().catch(() => {});
-    $('file-input').click();
-  }
+  else if (act === 'pick') pickFiles();
   else if (act === 'tag-all') {
     const tag = btn.dataset.tag;
     if (openTags.has(tag)) openTags.delete(tag);
@@ -3876,6 +3881,13 @@ function toast(message) {
 }
 
 // ---------- Files in ----------
+
+function pickFiles() {
+  loadPdfjs().catch(() => {});
+  $('file-input').click();
+}
+$('import-btn').addEventListener('click', pickFiles);
+$('export-btn').addEventListener('click', exportBackup);
 
 $('file-input').addEventListener('change', (e) => {
   addFiles(e.target.files);
