@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Nairaflows</title>
 <link rel="icon" href="icons/nairaflows.png">
 <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika+Negative:wght@300..700&display=swap">
 <style>
-/* Layout: header (name, tabs, import / export / hide figures, home and theme in the corners), then one view at a time.
+/* Layout: header (name, import / export / hide figures, home and theme in the corners), then one view at a time,
+   with a fixed footer to switch views (overview, tags, search).
    Views: Overview (charts), Label (people to tag), Transfers, Tags, Banks, plus
    drill-downs for a person, tag, month, day or bank. */
 :root {
@@ -112,8 +113,10 @@
 }
 
 * { box-sizing: border-box; }
+html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }   /* what gets focus stays above the footer */
 body {
   margin: 0;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);   /* clear of the notch, sideways */
   background: var(--bg);
   color: var(--ink);
   font: 400 14px/1.4 var(--sans);
@@ -130,21 +133,32 @@ button { cursor: pointer; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-.shell { padding: 28px 28px 96px; }
+.shell { padding: 28px 28px calc(104px + env(safe-area-inset-bottom)); }
 
-/* ---- top bar: name on the left, views and tools on the right ---- */
+/* ---- top bar: name on the left, tools on the right ---- */
 .nav {
   position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 32px;
+  display: flex; align-items: center; gap: 14px;
   padding: 16px 62px; background: var(--bg); border-bottom: 1px solid var(--rule);
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand img { width: 26px; height: 26px; flex: none; }
-.tabs { margin-left: auto; display: flex; align-items: center; gap: 28px; overflow-x: auto; scrollbar-width: none; }
-.tabs a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
-.tabs a:hover { color: var(--ink); }
-.tabs a[aria-current='page'] { color: var(--ink); font-weight: 600; }
-.tools { display: flex; align-items: center; gap: 2px; }
+.tools { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+
+/* ---- footer: the views, always at the bottom of the screen, clear of the iPhone home bar ---- */
+.tabs {
+  position: fixed; inset: auto 0 0; z-index: 20;
+  display: flex; justify-content: center; gap: 6px;
+  padding: 6px 16px calc(6px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--rule);
+}
+.tabs a {
+  flex: 0 1 120px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px;
+  border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.2; text-decoration: none;
+  transition: color 0.12s, background-color 0.12s;
+}
+.tabs a:hover, .tabs a[aria-current='page'] { color: var(--ink); }
+.tabs a[aria-current='page'] { background: var(--soft); }
+.tabs svg.i { width: 20px; height: 20px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -253,7 +267,7 @@ select.sel { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border
 .unlock { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .unlock input { flex: 1 1 200px; height: 32px; padding: 0 10px; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--surface); }
 
-/* ---- overview: two columns, import + tag pies + highest on the left, a chart per year on the right ---- */
+/* ---- overview: two columns, import + years + highest on the left, the all-time tag pie and a chart per year on the right ---- */
 .dash { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; align-items: start; }
 .dash-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .legend { display: flex; gap: 14px; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
@@ -453,7 +467,7 @@ a.name:hover { text-decoration: underline; }
 }
 .dropzone div { padding: 32px 40px; border: 2px dashed var(--accent); border-radius: 16px; background: var(--surface); font: 500 18px/1.3 var(--sans); }
 .toast {
-  position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; transform: translateX(-50%);
   max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px;
   background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: var(--shadow);
 }
@@ -469,9 +483,8 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
   .dash-col:first-child { order: 1; }   /* one column: the year charts come first, then import, years and highest */
 }
 @media (max-width: 720px) {
-  .shell { padding: 20px 16px 88px; }
-  .nav { gap: 14px; }
-  .tabs { gap: 18px; }
+  .shell { padding: 20px 16px calc(92px + env(safe-area-inset-bottom)); }
+  .search { font-size: 16px; }   /* any smaller and iPhones zoom in on focus */
   .seg { width: 100%; }
   .seg button { flex: 1 0 auto; padding: 0 8px; }
   .steps { grid-template-columns: minmax(0, 1fr); }
@@ -491,14 +504,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
   .picker.sheet { position: fixed; left: 8px !important; right: 8px; top: 8px !important; width: auto; }
   .picker.sheet ul { max-height: 38vh; }
 }
-/* Phones: the nav stays on one row, so the name gives way, then the icon */
-@media (max-width: 540px) {
-  .nav { gap: 8px; padding-inline: 58px; }
-  .brand span { display: none; }
-  .tabs { gap: 12px; }
-  .tools .icon-btn { width: 30px; }
-}
-@media (max-width: 350px) { .brand { display: none; } }
+@media (max-width: 370px) { .brand span { display: none; } }   /* no room for the name beside the icons */
 @media (hover: none) { .picker .foot { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -510,14 +516,6 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
   <a class="corner home" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
   <button type="button" class="corner theme" id="theme-btn"></button>
   <a class="brand" href="#/" aria-label="Nairaflows"><img src="icons/nairaflows.png" alt="" width="26" height="26"><span>Nairaflows</span></a>
-  <!-- the hidden views still open at their own addresses, like #/label -->
-  <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#/" data-view="overview">Overview</a>
-    <a href="#/label" data-view="label" hidden>Label</a>
-    <a href="#/transfers" data-view="transfers" hidden>Transfers</a>
-    <a href="#/tags" data-view="tags">Tags</a>
-    <a href="#/banks" data-view="banks" hidden>Banks</a>
-  </nav>
   <div class="tools">
     <button type="button" class="icon-btn" id="import-btn" aria-label="Import statements or a backup" title="Import statements or a backup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"/><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"/></svg></button>
     <button type="button" class="icon-btn" id="export-btn" aria-label="Export combined" title="Export combined"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2"/><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"/></svg></button>
@@ -536,6 +534,15 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
 
   <main class="view" id="view"><p class="empty-note">Opening your statements…</p></main>
 </div>
+
+<!-- the hidden views still open at their own addresses, like #/label -->
+<nav class="tabs" id="tabs" aria-label="Views">
+  <a href="#/" data-view="overview"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16.5V12M12 16.5V5M17 16.5V8.5"/></svg><span>Overview</span></a>
+  <a href="#/label" data-view="label" hidden>Label</a>
+  <a href="#/tags" data-view="tags"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h6.2a2 2 0 0 1 1.4.6l6.4 6.4a1.8 1.8 0 0 1 0 2.5l-6 6a1.8 1.8 0 0 1-2.5 0l-6.4-6.4A2 2 0 0 1 4 11.7z"/><path d="M8.5 8.5h.01"/></svg><span>Tags</span></a>
+  <a id="search-btn" href="#/transfers" data-view="transfers" title="Search transfers"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25"/><path d="m15.5 15.5 4.5 4.5"/></svg><span>Search</span></a>
+  <a href="#/banks" data-view="banks" hidden>Banks</a>
+</nav>
 
 <div class="picker" id="picker" role="dialog" aria-label="Tags" hidden>
   <input type="text" id="picker-q" placeholder="Find or create a tag" autocomplete="off" spellcheck="false" aria-label="Find or create a tag" aria-controls="picker-list">
@@ -2298,7 +2305,7 @@ function tagsChanged(key) {
     el.innerHTML = tagCell(key);
   });
   const v = current.view;
-  if (v === 'month' || v === 'year') paintTagPanels();
+  if (v === 'overview' || v === 'month' || v === 'year') paintTagPanels();
   else if (v === 'label') {
     paintLabelSeg();
     paintLabelProgress();
@@ -2789,18 +2796,23 @@ function viewOverview() {
           <section class="card"><h2 class="sect"><span>Sent the most to</span></h2>${topPeople(overviewRows, 'debit')}</section>
         </section>
       </div>
-      <div class="dash-col">${yearCharts(banks)}</div>
+      <div class="dash-col"><div id="tag-pies" hidden></div>${yearCharts(banks)}</div>
     </div>`;
+  paintTagPanels();
 }
 
-// A month's tag pies, with its tag bars under them, shown only once some of
-// its money is tagged.
+// A month's or year's tag pies, with its tag bars under them, or the overview's
+// one pie of all money out. Shown only once some of that money is tagged.
 function paintTagPanels() {
-  if (!$('tag-bars')) return;
-  const tagged = overviewRows.some((t) => t.transfer_category !== 'charge' && tagsOf(partyKeyOf(t)).size);
-  $('tag-pies').hidden = $('tag-bars').hidden = !tagged;
+  const pies = $('tag-pies'), bars = $('tag-bars');
+  if (!pies) return;
+  const titles = bars ? { debit: 'Debits', credit: 'Credits' } : { debit: 'All-time debits' };
+  const tagged = overviewRows.some((t) => titles[t.transfer_type] && t.transfer_category !== 'charge' && tagsOf(partyKeyOf(t)).size);
+  pies.hidden = !tagged;
+  if (bars) bars.hidden = !tagged;
   if (!tagged) return;
-  $('tag-pies').innerHTML = tagPies(overviewRows);
+  pies.innerHTML = tagPies(overviewRows, titles);
+  if (!bars) return;
   $('tag-out').innerHTML = tagBars(overviewRows, 'debit');
   $('tag-in').innerHTML = tagBars(overviewRows, 'credit');
 }
@@ -2824,7 +2836,7 @@ function pieSvg(parts) {
 // Money out and money in by tag, then, if you choose to show them, what's
 // untagged and (for money out) bank charges. The slices divide that money;
 // each share is of the period's income.
-function tagPies(rows) {
+function tagPies(rows, titles) {
   const income = incomeOf(rows);
   const sums = { debit: new Map(), credit: new Map() };
   const untagged = { debit: 0, credit: 0 };
@@ -2852,10 +2864,7 @@ function tagPies(rows) {
       ? `<button type="button" class="btn small quiet" data-act="pie-rest" data-type="${type}" aria-pressed="${!!prefs.showRest}">${prefs.showRest ? 'Hide' : 'Show'} ${what}</button>`
       : '';
     const body = slices.length
-      ? `<div class="pie-body"><ul class="pie-legend">${[...slices]
-            // The key reads shortest line first; the slices stay biggest first.
-            .map((s) => ({ ...s, text: `${s.label} ${naira(s.v)} · ${share(s.v, income)}` }))
-            .sort((a, b) => a.text.length - b.text.length || b.v - a.v)
+      ? `<div class="pie-body"><ul class="pie-legend">${slices
             .map((s) => {
               const inner = `<i style="background:${s.color}"></i><span class="tg">${esc(s.label)}</span><span class="v">${naira(s.v)} · ${share(s.v, income)}</span>`;
               return `<li${s.extra ? ' class="extra"' : ''}>${s.href ? `<a href="${s.href}">${inner}</a>` : `<span class="row">${inner}</span>`}</li>`;
@@ -2864,7 +2873,7 @@ function tagPies(rows) {
       : `<p class="empty-note" style="padding-top:0">No ${prefs.showRest ? '' : 'tagged '}money ${type === 'credit' ? 'in' : 'out'} here.</p>`;
     return `<section class="card"><div class="card-head"><h2>${title}</h2>${toggle}</div>${body}</section>`;
   };
-  return card('Debits', 'debit') + card('Credits', 'credit');
+  return Object.entries(titles).map(([type, title]) => card(title, type)).join('');
 }
 
 // Each year with any transfers, newest first, with the banks it came from.
@@ -3880,6 +3889,24 @@ function toast(message) {
 }
 
 // ---------- Files in ----------
+
+// Search every transfer: opens the Transfers page with the cursor in its search
+// box. It focuses within the click, or phones won't bring up the keyboard.
+$('search-btn').addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return; // opening it in a new tab
+  e.preventDefault();
+  if (!data.transfers.length) {
+    toast('There’s nothing to search yet.');
+    return;
+  }
+  if (current.view !== 'transfers') {
+    history.pushState(null, '', '#/transfers');
+    route();
+  }
+  window.scrollTo(0, 0);
+  $('tx-q').focus({ preventScroll: true });
+  $('tx-q').select();
+});
 
 function pickFiles() {
   loadPdfjs().catch(() => {});
