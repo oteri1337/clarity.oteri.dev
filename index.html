@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://oteri1337.github.io/clarity/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
-<meta property="og:image:alt" content="Clarity: no backend, no signups, no tracking. Tyler, Nairaflows, Billy and Wendy.">
+<meta property="og:image:alt" content="Clarity: no backend, no signups, no tracking. Budget, Movies, Verses and Nairaflows.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='10' y='80' font-size='76'>💎</text></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +64,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: 64px 20px;
 }
 
 .landing {
@@ -149,8 +149,12 @@ h1 {
   h1 { font-size: 32px; }
 }
 </style>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
 </head>
 <body>
+
+<button type="button" class="corner theme" id="theme-btn"></button>
 
 <div class="landing">
 
@@ -161,9 +165,14 @@ h1 {
 
   <div class="grid">
 
-    <a class="card" href="typing.html">
-      <span class="card-head"><img class="card-icon" src="icons/tyler.png" alt="" width="32" height="32"><span class="card-name">Tyler</span></span>
-      <!--<span class="card-desc">Gain clarity on your typing, with live speed, finger guides and your own practice text</span>-->
+    <a class="card" href="billy.html">
+      <span class="card-head"><svg class="card-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5afe"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 7h11v17.5l-1.83-1.25-1.84 1.25-1.83-1.25-1.83 1.25-1.84-1.25-1.83 1.25z"/><path d="M13.75 12h4.5M13.75 16.25h4.5"/></g></svg><span class="card-name">Budget</span></span>
+      <!--<span class="card-desc">Gain clarity on your bills and subscriptions</span>-->
+    </a>
+
+    <a class="card" href="wendy.html">
+      <span class="card-head"><svg class="card-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#e0245e"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="8" width="19" height="13.5" rx="2.5"/><path d="M12.5 25.25h7"/><path d="M14.25 12.25v5l4.25-2.5z" fill="#fff"/></g></svg><span class="card-name">Movies</span></span>
+      <!--<span class="card-desc">Gain clarity on what you are watching and what you plan to watch</span>-->
     </a>
 
     <a class="card" href="verses.html">
@@ -176,19 +185,14 @@ h1 {
       <!--<span class="card-desc">Gain clarity on your bank statements from all your banks</span>-->
     </a>
 
+    <a class="card" href="typing.html">
+      <span class="card-head"><img class="card-icon" src="icons/tyler.png" alt="" width="32" height="32"><span class="card-name">Tyler</span></span>
+      <!--<span class="card-desc">Gain clarity on your typing, with live speed, finger guides and your own practice text</span>-->
+    </a>
+
     <a class="card" href="contacts.html">
       <span class="card-head"><svg class="card-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#c2410c"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="12.5" r="4"/><path d="M8.5 24c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></g></svg><span class="card-name">Contacts</span></span>
       <!--<span class="card-desc">Gain clarity on the people you know, imported from Google Contacts</span>-->
-    </a>
-
-    <a class="card" href="wendy.html">
-      <span class="card-head"><svg class="card-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#e0245e"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="8" width="19" height="13.5" rx="2.5"/><path d="M12.5 25.25h7"/><path d="M14.25 12.25v5l4.25-2.5z" fill="#fff"/></g></svg><span class="card-name">Wendy</span></span>
-      <!--<span class="card-desc">Gain clarity on what you are watching and what you plan to watch</span>-->
-    </a>
-
-    <a class="card" href="billy.html">
-      <span class="card-head"><svg class="card-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3d5afe"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 7h11v17.5l-1.83-1.25-1.84 1.25-1.83-1.25-1.83 1.25-1.84-1.25-1.83 1.25z"/><path d="M13.75 12h4.5M13.75 16.25h4.5"/></g></svg><span class="card-name">Billy</span></span>
-      <!--<span class="card-desc">Gain clarity on your bills and subscriptions</span>-->
     </a>
 
   </div>

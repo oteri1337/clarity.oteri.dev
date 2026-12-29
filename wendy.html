@@ -1,4 +1,5 @@
-<title>Series</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movies</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e0245e'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='8' width='19' height='13.5' rx='2.5'/%3E%3Cpath d='M12.5 25.25h7'/%3E%3Cpath d='M14.25 12.25v5l4.25-2.5z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif&display=swap">
@@ -41,7 +42,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--focus); outline-offset:2px}
 svg.i{width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
 
-.app{max-width:1180px; margin:0 auto; padding-inline:20px; padding-block:44px 80px}
+.app{max-width:1180px; margin:0 auto; padding-inline:20px; padding-block:64px 80px}
 
 /* ---- head ---- */
 .head{display:flex; align-items:center; justify-content:space-between; gap:12px}
@@ -207,23 +208,25 @@ button.ttl:hover{text-decoration-color:var(--line)}
   .board{grid-template-columns:1fr}
 }
 @media (max-width:540px){
-  .app{padding-block:28px 64px}
+  .app{padding-block:64px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
 
+<a class="corner home" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
+<button type="button" class="corner theme" id="theme-btn"></button>
 <main class="app">
   <header class="head">
-    <h1 id="appName">Series</h1>
+    <h1>Movies</h1>
     <div class="htools">
-      <a class="mode" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
       <button type="button" class="mode" id="importBtn" aria-label="Import all three lists" title="Import all three lists">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.7 12 4.5l4.2 4.2"></path><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"></path></svg>
       </button>
       <button type="button" class="mode" id="exportBtn" aria-label="Export all three lists" title="Export all three lists">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5V15M7.8 10.8 12 15l4.2-4.2"></path><path d="M4.5 14.5v3.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-3.3"></path></svg>
       </button>
-      <button type="button" class="mode" id="modeBtn"></button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </header>
@@ -464,35 +467,6 @@ button.ttl:hover{text-decoration-color:var(--line)}
     }
   });
 
-  // ---------- light / dark ----------
-  var MODE_KEY = "wendy-theme", root = document.documentElement, modeBtn = $("#modeBtn");
-  var darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
-  var SUN  = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"></path></svg>';
-  var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 9.4 4a6.5 6.5 0 0 0 10.6 10.6z"></path></svg>';
-  function isDark(){
-    var t = root.getAttribute("data-theme");
-    if(t === "dark") return true;
-    if(t === "light") return false;
-    return !!(darkMQ && darkMQ.matches);
-  }
-  function paintModeBtn(){
-    var d = isDark();
-    modeBtn.innerHTML = d ? SUN : MOON;
-    var label = d ? "Switch to light mode" : "Switch to dark mode";
-    modeBtn.setAttribute("aria-label", label);
-    modeBtn.title = label;
-  }
-  var savedMode = get(MODE_KEY);
-  if(savedMode === "dark" || savedMode === "light") root.setAttribute("data-theme", savedMode);
-  modeBtn.addEventListener("click", function(){
-    var next = isDark() ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    set(MODE_KEY, next);
-    paintModeBtn();
-  });
-  if(darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", paintModeBtn);
-  paintModeBtn();
-
   // ---------- messages ----------
   var panel = $("#panel"), panelText = $("#panelText"), panelBtns = $("#panelBtns"), panelTimer = null, onReplace = null;
   function notify(msg){
@@ -525,7 +499,7 @@ button.ttl:hover{text-decoration-color:var(--line)}
     TABS.forEach(function(t){ lists[t.id] = t === tab ? items : restore(t); total += lists[t.id].length; });
     if(!total){ notify("All three lists are empty, so there's nothing to export yet."); return; }
     var d = new Date();
-    var fn = "wendy-" + d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + ".json";
+    var fn = "movies-" + d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + ".json";
     var payload = JSON.stringify({app:"wendy", version:2, exported:d.toISOString(), lists:lists}, null, 2);
     var done = "Exported " + total + " titles (" + countsText(lists) + ") to " + fn + ".";
 
@@ -572,7 +546,7 @@ button.ttl:hover{text-decoration-color:var(--line)}
         if(one) incoming[findTab(data && data.list) ? data.list : tab.id] = fromList(one);
       }
       var ids = Object.keys(incoming);
-      if(!ids.length){ notify("That file isn't a Wendy export. Pick the .json file you exported."); return; }
+      if(!ids.length){ notify("That file isn't a Movies export. Pick the .json file you exported."); return; }
       var newTotal = 0, oldTotal = 0;
       ids.forEach(function(id){
         newTotal += incoming[id].length;
@@ -607,8 +581,6 @@ button.ttl:hover{text-decoration-color:var(--line)}
     TYPE_KEY = "watch-ledger-type" + tab.suffix;
     set(TAB_KEY, tab.id);
     if(location.hash !== "#" + tab.id) history.replaceState(null, "", "#" + tab.id);
-    $("#appName").textContent = tab.name;
-    document.title = tab.name;
     [].forEach.call(tabsEl.children, function(b){
       var on = b.getAttribute("data-tab") === tab.id;
       b.setAttribute("aria-selected", on);

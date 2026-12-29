@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL expiry checker</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f6f5, #141817);
+    --surface: light-dark(#ffffff, #1d2321);
+    --line: light-dark(#d9dfdc, #323a37);
+    --text: light-dark(#17201d, #e8edeb);
+    --muted: light-dark(#5b6763, #9aa6a1);
+    --accent: light-dark(#0f5c4a, #7fd1b9);
+    --on-accent: light-dark(#ffffff, #10201b);
+    --good: light-dark(#1b7a4b, #6fd19c);
+    --soon: light-dark(#945700, #f0b45a);
+    --bad: light-dark(#b3261e, #ff9389);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 64px 20px 48px;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { margin: 0 0 24px; font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; }
+
+  label { display: block; margin-bottom: 6px; font-weight: 600; }
+  .entry { display: flex; gap: 8px; align-items: stretch; }
+  textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+    field-sizing: content;   /* grow with pasted lists where supported */
+    max-height: 240px;
+  }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  button { font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+  .primary {
+    padding: 0 22px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .quiet {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .quiet:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .hint { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .problem { margin: 8px 0 0; color: var(--bad); font-size: 14px; }
+  .problem:empty { display: none; }
+
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 36px 0 8px; }
+  .toolbar p { margin: 0; color: var(--muted); font-size: 14px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .controls label { margin: 0; color: var(--muted); font-size: 14px; font-weight: 400; }
+  select {
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  .sites { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .sites li {
+    display: grid;
+    grid-template-columns: 104px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 12px 14px 18px;
+  }
+  .sites li + li { border-top: 1px solid var(--line); }
+  .days { font-size: 30px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .days small { display: block; font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .good { color: var(--good); }
+  .soon { color: var(--soon); }
+  .bad { color: var(--bad); }
+  .idle { color: var(--muted); }
+  .host { font-weight: 600; overflow-wrap: anywhere; }
+  .detail { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .detail.bad { color: var(--bad); }
+  .actions { display: flex; }
+
+  .empty { margin: 36px 0 0; color: var(--muted); }
+  footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 560px) {
+    body { padding: 64px 16px 28px; }
+    .entry { flex-direction: column; }
+    .primary { min-height: 46px; }
+    .sites li { grid-template-columns: 84px 1fr; gap: 4px 12px; padding: 14px; }
+    .actions { grid-column: 2; margin-left: -8px; }
+  }
+</style>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<a class="corner home" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
+<button type="button" class="corner theme" id="theme-btn"></button>
+<main>
+  <h1>SSL expiry checker</h1>
+
+  <form id="form">
+    <label for="urls">Website addresses</label>
+    <div class="entry">
+      <textarea id="urls" rows="1" placeholder="example.com" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="hint problem"></textarea>
+      <button class="primary" type="submit">Add</button>
+    </div>
+    <p class="hint" id="hint">Paste several at once if you like, separated by spaces, commas or new lines.</p>
+    <p class="problem" id="problem" role="alert"></p>
+  </form>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <p id="summary" role="status"></p>
+    <div class="controls">
+      <label for="order">Order by</label>
+      <select id="order">
+        <option value="expiry">Soonest expiry</option>
+        <option value="name-asc">Name (A–Z)</option>
+        <option value="name-desc">Name (Z–A)</option>
+      </select>
+      <button class="quiet" type="button" id="recheck">Check all again</button>
+    </div>
+  </div>
+  <ul class="sites" id="sites" hidden></ul>
+  <p class="empty" id="empty">No websites yet. Add one to see when its certificate expires.</p>
+
+  <footer>
+    Your list is saved in this browser. Each domain name is sent to
+    <a href="https://networkcalc.com" target="_blank" rel="noopener noreferrer">NetworkCalc</a>,
+    which reads the certificate, because browsers don't let web pages do that themselves.
+  </footer>
+</main>
+
+<script>
+const API = 'https://networkcalc.com/api/security/certificate/';
+const STORAGE_KEY = 'ssl-checker-hosts';
+const ORDER_KEY = 'ssl-checker-order';
+const DAY = 24 * 60 * 60 * 1000;
+const SOON_DAYS = 30;    // amber at or below this
+const URGENT_DAYS = 7;   // red at or below this
+const MAX_PARALLEL = 4;
+
+const UNREADABLE = "Couldn't read a certificate. The site may be offline or not using HTTPS. Try again in a moment.";
+const ERRORS = {
+  HOST_NOT_RESOLVED: 'No website found at this address. Check the spelling.',
+  INVALID_HOST: "This address can't be checked. Use a public domain name.",
+  TIMEOUT: UNREADABLE,
+};
+
+const $ = (id) => document.getElementById(id);
+
+// Each site: { host, state: 'checking' | 'ok' | 'error', cert, error }
+let sites = loadHosts().map((host) => ({ host, state: 'checking' }));
+
+function loadHosts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved.filter((h) => typeof h === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHosts() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sites.map((s) => s.host)));
+  } catch { /* storage blocked: the list still works until the page closes */ }
+}
+
+// Turns "https://Example.com/path" or "example.com" into "example.com".
+function toHost(entry) {
+  let url;
+  try {
+    url = new URL(entry.includes('://') ? entry : `https://${entry}`);
+  } catch {
+    return { error: `"${entry}" isn't a valid web address.` };
+  }
+  const host = url.hostname.replace(/\.$/, '');
+  if (!/^https?:$/.test(url.protocol) || !host.includes('.')) {
+    return { error: `"${entry}" isn't a public web address.` };
+  }
+  if (url.port && url.port !== '443') {
+    return { error: `"${entry}" uses port ${url.port}. Only the standard HTTPS port, 443, can be checked.` };
+  }
+  return { host };
+}
+
+function coversHost(names, host) {
+  return names.some((name) => {
+    const n = name.toLowerCase();
+    if (n === host) return true;
+    // A wildcard covers exactly one label: *.example.com matches a.example.com only.
+    return n.startsWith('*.') && host.slice(host.indexOf('.')) === n.slice(1);
+  });
+}
+
+async function fetchCert(host, retry = true) {
+  let response;
+  try {
+    response = await fetch(API + encodeURIComponent(host), { signal: AbortSignal.timeout(20000) });
+  } catch (e) {
+    throw new Error(e.name === 'TimeoutError'
+      ? 'The lookup took too long. Try again.'
+      : "Couldn't reach the lookup service. Check your connection and try again.");
+  }
+  if (response.status === 429) throw new Error('Too many checks at once. Wait a minute and try again.');
+
+  // The service reports lookup failures as HTTP 400 with a JSON status.
+  const data = await response.json().catch(() => null);
+  if (!data) throw new Error('The lookup service had a problem. Try again later.');
+  // The service sometimes times out on sites that are fine, so try once more.
+  if (data.status === 'TIMEOUT' && retry) return fetchCert(host, false);
+  if (data.status !== 'OK') throw new Error(ERRORS[data.status] || UNREADABLE);
+
+  const expires = new Date(data.certificate?.valid_to);
+  if (isNaN(expires)) throw new Error(UNREADABLE);
+  const names = (data.certificate.alternate_names || []).map((n) => n.replace(/^DNS:/, ''));
+  return {
+    expires,
+    issuer: data.certificate.issued_by,
+    mismatch: names.length > 0 && !coversHost(names, host),
+    selfSigned: Boolean(data.certificate.issued_by) && data.certificate.issued_by === data.certificate.issued_to,
+  };
+}
+
+async function check(site) {
+  try {
+    site.cert = await fetchCert(site.host);
+    site.state = 'ok';
+  } catch (e) {
+    site.error = e.message;
+    site.state = 'error';
+  }
+  render();
+}
+
+async function checkMany(list) {
+  for (const site of list) site.state = 'checking';
+  render();
+  const queue = [...list];
+  const worker = async () => {
+    while (queue.length) {
+      const site = queue.shift();
+      if (sites.includes(site)) await check(site);
+    }
+  };
+  await Promise.all(Array.from({ length: MAX_PARALLEL }, worker));
+}
+
+function describe(cert) {
+  const left = cert.expires - Date.now();
+  const days = Math.floor(Math.abs(left) / DAY);
+  const unit = days === 1 ? 'day' : 'days';
+  if (left <= 0) return { tone: 'bad', number: days || '<1', label: `${days ? unit : 'day'} ago`, expired: true };
+  const tone = days <= URGENT_DAYS ? 'bad' : days <= SOON_DAYS ? 'soon' : 'good';
+  return { tone, number: days || '<1', label: `${days ? unit : 'day'} left`, expired: false };
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderSite(site) {
+  const row = el('li');
+  const days = el('div', 'days idle', '–');
+  const info = el('div');
+  info.append(el('div', 'host', site.host));
+
+  if (site.state === 'checking') {
+    info.append(el('div', 'detail', 'Checking…'));
+  } else if (site.state === 'error') {
+    info.append(el('div', 'detail bad', site.error));
+  } else {
+    const { tone, number, label, expired } = describe(site.cert);
+    days.className = `days ${tone}`;
+    days.textContent = number;
+    days.append(el('small', '', label));
+
+    const date = site.cert.expires.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    const detail = el('div', 'detail', `${expired ? 'Expired' : 'Expires'} ${date}`);
+    detail.title = site.cert.expires.toLocaleString();
+    if (site.cert.issuer) detail.append(` · Issued by ${site.cert.issuer}`);
+    info.append(detail);
+    if (site.cert.mismatch) {
+      info.append(el('div', 'detail bad', 'This certificate is for a different domain, so browsers will show a warning.'));
+    } else if (site.cert.selfSigned) {
+      info.append(el('div', 'detail bad', 'This certificate looks self-signed, so browsers will show a warning.'));
+    }
+  }
+
+  const actions = el('div', 'actions');
+  const again = el('button', 'quiet', 'Check');
+  again.type = 'button';
+  again.dataset.focusKey = `check ${site.host}`;
+  again.setAttribute('aria-label', `Check ${site.host} again`);
+  again.onclick = () => { if (site.state !== 'checking') checkMany([site]); };
+  const remove = el('button', 'quiet', 'Remove');
+  remove.type = 'button';
+  remove.dataset.focusKey = `remove ${site.host}`;
+  remove.setAttribute('aria-label', `Remove ${site.host}`);
+  remove.onclick = () => {
+    sites = sites.filter((s) => s !== site);
+    saveHosts();
+    render();
+    $('urls').focus();
+  };
+  actions.append(again, remove);
+
+  row.append(days, info, actions);
+  return row;
+}
+
+const byName = (a, b) => a.host.localeCompare(b.host);
+const STATE_RANK = { ok: 0, error: 1, checking: 2 };
+const ORDERS = {
+  // Soonest expiry first, then failed lookups, then ones still being checked.
+  'expiry': (a, b) =>
+    STATE_RANK[a.state] - STATE_RANK[b.state]
+    || (a.state === 'ok' ? a.cert.expires - b.cert.expires : 0)
+    || byName(a, b),
+  'name-asc': byName,
+  'name-desc': (a, b) => byName(b, a),
+};
+
+function render() {
+  const ordered = [...sites].sort(ORDERS[$('order').value]);
+  const focusKey = document.activeElement?.dataset.focusKey;
+  $('sites').replaceChildren(...ordered.map(renderSite));
+  // Redrawing replaces the buttons, so put keyboard focus back where it was.
+  if (focusKey) [...$('sites').querySelectorAll('button')].find((b) => b.dataset.focusKey === focusKey)?.focus();
+
+  const checking = sites.filter((s) => s.state === 'checking').length;
+  $('summary').textContent = checking
+    ? `Checking ${checking} of ${sites.length}…`
+    : `${sites.length} ${sites.length === 1 ? 'website' : 'websites'}`;
+  $('recheck').disabled = checking > 0;
+  $('sites').hidden = $('toolbar').hidden = sites.length === 0;
+  $('empty').hidden = sites.length > 0;
+}
+
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const entries = $('urls').value.split(/[\s,]+/).filter(Boolean);
+  const added = [];
+  const rejected = [];
+  const problems = [];
+
+  if (!entries.length) problems.push('Enter a website address first.');
+  for (const entry of entries) {
+    const { host, error } = toHost(entry);
+    if (error) {
+      rejected.push(entry);
+      problems.push(error);
+    } else if (sites.some((s) => s.host === host)) {
+      problems.push(`${host} is already in your list.`);
+    } else {
+      const site = { host, state: 'checking' };
+      sites.push(site);
+      added.push(site);
+    }
+  }
+
+  $('problem').textContent = problems.join(' ');
+  $('urls').value = rejected.join(' ');   // keep only what needs fixing
+  $('urls').focus();
+  if (added.length) {
+    saveHosts();
+    checkMany(added);
+  }
+});
+
+// Enter adds; Shift+Enter makes a new line.
+$('urls').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $('form').requestSubmit();
+  }
+});
+
+$('recheck').addEventListener('click', () => checkMany(sites));
+
+$('order').addEventListener('change', () => {
+  try { localStorage.setItem(ORDER_KEY, $('order').value); } catch { /* storage blocked */ }
+  render();
+});
+
+try {
+  const savedOrder = localStorage.getItem(ORDER_KEY);
+  if (Object.hasOwn(ORDERS, savedOrder)) $('order').value = savedOrder;
+} catch { /* storage blocked: start with soonest expiry */ }
+
+if (sites.length) checkMany(sites);
+else render();
+</script>
+</body>
+</html>

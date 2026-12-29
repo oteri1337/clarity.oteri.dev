@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Signika+Negative:wght@300..700&display=swap">
 <style>
-/* Layout: header (name, tabs, import / backup / theme), then one view at a time.
+/* Layout: header (name, tabs, hide figures, home and theme in the corners), then one view at a time.
    Views: Overview (charts), Label (people to tag), Transfers, Tags, Banks, plus
    drill-downs for a person, tag, month, day or bank. */
 :root {
@@ -136,7 +136,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .nav {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 32px;
-  padding: 22px 40px; background: var(--bg); border-bottom: 1px solid var(--rule);
+  padding: 16px 62px; background: var(--bg); border-bottom: 1px solid var(--rule);
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand img { width: 26px; height: 26px; flex: none; }
@@ -465,12 +465,13 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
 
 @media (max-width: 900px) {
   .grid2, .dash { grid-template-columns: minmax(0, 1fr); }
+  .dash-col:first-child { order: 1; }   /* one column: the year charts come first, then import, years and highest */
 }
 @media (max-width: 720px) {
   .shell { padding: 20px 16px 88px; }
-  .nav { flex-wrap: wrap; gap: 10px 16px; padding: 14px 16px; }
+  .nav { flex-wrap: wrap; gap: 10px 16px; padding: 16px 62px 14px; }
   .tools { margin-left: auto; }
-  .tabs { order: 3; width: 100%; margin-left: 0; gap: 22px; }
+  .tabs { order: 3; width: calc(100% + 92px); margin: 0 -46px; gap: 22px; }
   .seg { width: 100%; }
   .seg button { flex: 1 0 auto; padding: 0 8px; }
   .steps { grid-template-columns: minmax(0, 1fr); }
@@ -495,28 +496,24 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2
 @media (hover: none) { .picker .foot { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
-<script>
-// Apply a saved light/dark choice before the page paints.
-try {
-  const theme = localStorage.getItem('statements-theme');
-  if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
-} catch {}
-</script>
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
 </head>
 <body>
 <header class="nav">
+  <a class="corner home" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
+  <button type="button" class="corner theme" id="theme-btn"></button>
   <a class="brand" href="#/"><img src="icons/nairaflows.png" alt="" width="26" height="26">Nairaflows</a>
+  <!-- the hidden views still open at their own addresses, like #/label -->
   <nav class="tabs" id="tabs" aria-label="Views">
     <a href="#/" data-view="overview">Overview</a>
-    <a href="#/label" data-view="label">Label</a>
-    <a href="#/transfers" data-view="transfers">Transfers</a>
+    <a href="#/label" data-view="label" hidden>Label</a>
+    <a href="#/transfers" data-view="transfers" hidden>Transfers</a>
     <a href="#/tags" data-view="tags">Tags</a>
-    <a href="#/banks" data-view="banks">Banks</a>
+    <a href="#/banks" data-view="banks" hidden>Banks</a>
   </nav>
   <div class="tools">
-    <a class="icon-btn" href="index.html" aria-label="Home" title="Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h4V20h3.5a1 1 0 0 0 1-1V9.5"/></svg></a>
     <button type="button" class="icon-btn" id="figures-btn"></button>
-    <button type="button" class="icon-btn" id="theme-btn"></button>
     <input type="file" id="file-input" accept=".pdf,application/pdf,.json,application/json" multiple hidden>
   </div>
 </header>
@@ -1976,7 +1973,6 @@ const DEFAULT_TAGS = [
 ];
 const BANK_LABELS = { Kuda: 'Kuda', GTBank: 'GTBank', OPay: 'OPay', Moniepoint: 'Moniepoint', Alat: 'ALAT', Barter: 'Barter', Chipper: 'Chipper Cash' };
 const SUPPORTED = 'Kuda, GTBank, OPay, Moniepoint, ALAT, Barter and Chipper Cash';
-const THEME_KEY = 'statements-theme';
 const PREFS_KEY = 'statements-prefs';
 const PDFJS = {
   base: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',
@@ -1987,8 +1983,6 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const MON = MONTHS.map((m) => m.slice(0, 3));
 
 const ICONS = {
-  sun: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"></path></svg>',
-  moon: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 9.4 4a6.5 6.5 0 0 0 10.6 10.6z"></path></svg>',
   doc: '<svg class="i doc" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7.2a1.7 1.7 0 0 0-1.7 1.7v13.6a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V8z"></path><path d="M14 3.5V8h4.5M12 17v-6M9.5 13.5 12 11l2.5 2.5"></path></svg>',
   lock: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"></rect><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"></path></svg>',
   x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg>',
@@ -3925,28 +3919,6 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// ---------- Light / dark ----------
-
-const root = document.documentElement;
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkQuery.matches);
-function paintThemeButton() {
-  const dark = isDark();
-  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  $('theme-btn').innerHTML = dark ? ICONS.sun : ICONS.moon;
-  $('theme-btn').setAttribute('aria-label', label);
-  $('theme-btn').title = label;
-}
-$('theme-btn').addEventListener('click', () => {
-  const next = isDark() ? 'light' : 'dark';
-  root.dataset.theme = next;
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {}
-  paintThemeButton();
-});
-darkQuery.addEventListener('change', paintThemeButton);
-
 // ---------- Hide figures ----------
 // For looking at the page where others can see the screen. Remembered, and
 // read before the first render, so hidden figures never flash up on load.
@@ -3968,7 +3940,6 @@ $('figures-btn').addEventListener('click', () => {
 // ---------- Start ----------
 
 addEventListener('hashchange', route);
-paintThemeButton();
 paintFiguresButton();
 load().then(() => {
   buildIndex();
